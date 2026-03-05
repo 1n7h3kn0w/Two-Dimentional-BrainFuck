@@ -1,0 +1,92 @@
+from collections import defaultdict
+
+program=open(input("File to interprate:\n")).read()
+plane=defaultdict(int)
+LoopStack=[]
+UserStack=[]
+InPointer=0
+TapeX=0
+TapeY=0
+
+while(InPointer<len(program)):
+  instruction=program[InPointer]
+  match instruction:
+    # Cell operations
+    case '+': # increment
+      plane[(TapeX, TapeY)]+=1
+    case '-': # decrement
+      plane[(TapeX, TapeY)]-=1
+    # Pointer movement
+    case '>': # move right
+      TapeX+=1
+    case '<': # move left
+      TapeX-=1
+    case '^': # move up
+      TapeY+=1
+    case 'v': # move down
+      TapeY-=1
+    # Looping
+    case '[': # loop open
+      if(plane[(TapeX, TapeY)]==0):
+        depth=1
+        while(depth>0):
+          InPointer+=1
+          match program[InPointer]:
+            case '[':
+              depth+=1
+            case ']':
+              depth-=1
+            case _:
+              pass
+      else:
+        LoopStack.append(InPointer)
+    case ']': # loop close
+      if(plane[(TapeX, TapeY)]!=0):
+        InPointer=LoopStack[-1]
+        continue
+      else:
+        LoopStack.pop()
+    # I/O
+    case '.': # output the current cells ascii value
+      print(chr(plane[(TapeX, TapeY)]), end="")
+    case '#': # output the current cells number
+      print(plane[((TapeX, TapeY))], end="")
+    case ',': # set the current cell to ord(input character)
+      iv=input()
+      iv.strip()
+      if(len(iv)!=1):
+        print("\nOnly input 1 char at a time.\n")
+        continue
+      plane[(TapeX, TapeY)]=ord(iv[0])
+    case '"': # add the string enclosed to the stack in order
+      charlist=[]
+      while(True):
+        InPointer+=1
+        char=program[InPointer]
+        if(char=='"'):
+          break
+        charlist.append(ord(char))
+      charlist.reverse()
+      UserStack.extend(charlist)
+    # Stack operations
+    case '*': # destructive push
+      UserStack.append(plane[(TapeX, TapeY)])
+      plane[(TapeX, TapeY)]=0
+    case '%': # non-destructive push
+      UserStack.append(plane[(TapeX, TapeY)])
+    case ';': # destructive pop
+      plane[(TapeX, TapeY)]=UserStack.pop()
+    case '=': # non-destructive pop
+      plane[(TapeX, TapeY)]=UserStack[-1]
+    # Stack math
+    case 'a': # stack add
+      UserStack.append(UserStack.pop()+UserStack.pop())
+    case 's': # stack subtract
+      UserStack.append(UserStack.pop()-UserStack.pop())
+    case 'm': # stack multiply
+      UserStack.append(UserStack.pop()*UserStack.pop())
+    case 'd': # stack intager divide
+      UserStack.append(UserStack.pop()//UserStack.pop())
+    case 'r': # stack modulo
+      UserStack.append(UserStack.pop()%UserStack.pop())
+  InPointer+=1
